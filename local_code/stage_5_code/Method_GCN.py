@@ -20,11 +20,11 @@ class GraphConvolution(nn.Module):
             self.register_parameter('bias', None)
         self.reset_parameters()
 
+    # Using Xavier initialization
     def reset_parameters(self):
-        stdv = 1. / math.sqrt(self.weights.size(1))
-        self.weights.data.uniform_(-stdv, stdv)
+        nn.init.xavier_uniform_(self.weights)
         if self.bias is not None:
-            self.bias.data.uniform_(-stdv, stdv)
+            nn.init.zeros_(self.bias)
 
     def forward(self, x, adj):
         support = torch.mm(x, self.weights)
@@ -37,9 +37,9 @@ class GraphConvolution(nn.Module):
 class Method_GCN(method, nn.Module):
 
     data = None
-    max_epoch = 200
+    max_epoch = 300
     learning_rate = 0.01
-    weight_decay = 0.0005 # Curbing overfitting and stabilizing training
+    weight_decay = 5e-4 # Curbing overfitting and stabilizing training
 
     def __init__(self, mName, mDescription, nfeat, nhid = 32, nclasses = 7, dropout = 0.5):
         method.__init__(self, mName, mDescription)
@@ -68,7 +68,10 @@ class Method_GCN(method, nn.Module):
         idx_train = idx_train.to(device)
 
         # check here for the torch.optim doc: https://pytorch.org/docs/stable/optim.html
-        optimizer = torch.optim.Adam(self.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay)
+        optimizer = torch.optim.Adam([
+            {'params': self.gc1.parameters(), 'weight_decay': self.weight_decay},
+            {'params': self.gc2.parameters(), 'weight_decay': 0.0}
+        ], lr=self.learning_rate)
         # check here for the nn.CrossEntropyLoss doc: https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html
         loss_function = nn.CrossEntropyLoss()
         # for training accuracy investigation purpose

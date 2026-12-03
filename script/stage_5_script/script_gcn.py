@@ -16,7 +16,7 @@ if 1:
     np.random.seed(2)
     torch.manual_seed(2)
 
-    dataset_name = 'citeseer' # Choose 'citseer', 'cora', or 'pubmed'
+    dataset_name = 'cora' # Choose 'citseer', 'cora', or 'pubmed'
     dataset_configs = {'cora':     {'nfeat': 1433, 'nclasses': 7},
         'citeseer': {'nfeat': 3703, 'nclasses': 6},
         'pubmed':   {'nfeat': 500,  'nclasses': 3},
