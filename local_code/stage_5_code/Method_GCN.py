@@ -37,11 +37,12 @@ class GraphConvolution(nn.Module):
 class Method_GCN(method, nn.Module):
 
     data = None
-    max_epoch = 300
-    learning_rate = 0.01
-    weight_decay = 5e-4 # Curbing overfitting and stabilizing training
+    max_epoch = 500
+    learning_rate = 0.03
+    weight_decay =9e-3 # Curbing overfitting and stabilizing training 0.009
 
-    def __init__(self, mName, mDescription, nfeat, nhid = 32, nclasses = 7, dropout = 0.5):
+    def __init__(self, mName, mDescription,nfeat,nhid = 32,nclasses = 7,dropout = 0.5, learning_rate= 0.05, weight_decay=5e-4):
+        # print('INIT GOT:', nfeat, nhid, dropout, learning_rate, weight_decay)
         method.__init__(self, mName, mDescription)
         nn.Module.__init__(self)
 
@@ -49,8 +50,10 @@ class Method_GCN(method, nn.Module):
         self.gc1 = GraphConvolution(nfeat, nhid)
         self.gc2 = GraphConvolution(nhid, nclasses)
         self.dropout = dropout
+        self.learning_rate = learning_rate
+        self.weight_decay = weight_decay
 
-    # Forward Propagation
+        # Forward Propagation
     def forward(self, x, adj):
         x = F.relu(self.gc1(x, adj))
         x = F.dropout(x, self.dropout, training=self.training)
@@ -66,6 +69,7 @@ class Method_GCN(method, nn.Module):
         adj = adj.to(device)
         y = y.to(device)
         idx_train = idx_train.to(device)
+        # print('TRAIN USING:', self.learning_rate, self.weight_decay, self.dropout, self.gc1.weights.shape)
 
         # check here for the torch.optim doc: https://pytorch.org/docs/stable/optim.html
         optimizer = torch.optim.Adam([
@@ -113,7 +117,9 @@ class Method_GCN(method, nn.Module):
             # check here for the loss.backward doc: https://pytorch.org/docs/stable/generated/torch.Tensor.backward.html
             # update the variables according to the optimizer and the gradients calculated by the above loss.backward function
 
-            if (epoch + 1) % 20 == 0 or epoch == 0:
+
+
+            if (epoch + 1) % 100 == 0 or epoch == 0:
                 accuracy_evaluator.data = {'true_y': y[idx_train].cpu(), 'pred_y': y_pred[idx_train].cpu().max(1)[1]}
                 print('Epoch:', epoch, 'Accuracy:', accuracy_evaluator.evaluate(), 'Loss:', round(loss.item(), 4))
 
@@ -126,7 +132,7 @@ class Method_GCN(method, nn.Module):
         plt.xlabel('Epoch')
         plt.ylabel('Loss')
         plt.grid(True)
-        plt.show()
+        # plt.show()
 
     def test(self, X, adj, idx_test):
         device = torch.device('cpu')

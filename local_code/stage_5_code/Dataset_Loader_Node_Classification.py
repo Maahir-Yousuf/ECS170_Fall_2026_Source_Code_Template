@@ -33,7 +33,7 @@ class Dataset_Loader(dataset):
         indices = torch.from_numpy(np.vstack((sparse_mx.row, sparse_mx.col)).astype(np.int64))
         values = torch.from_numpy(sparse_mx.data)
         shape = torch.Size(sparse_mx.shape)
-        return torch.sparse.FloatTensor(indices, values, shape)
+        return torch.sparse_coo_tensor(indices, values, shape,check_invariants=False)
 
     def encode_onehot(self, labels):
         classes = sorted(set(labels)) # Sorted keeps indicies consistent
@@ -82,8 +82,15 @@ class Dataset_Loader(dataset):
         reverse_idx_map = {i: j for i, j in enumerate(idx)}
         edges_unordered = np.genfromtxt("{}/link".format(self.dataset_source_folder_path), dtype=np.dtype(str))
         edges = np.array(list(map(idx_map.get, edges_unordered.flatten())), dtype=np.int32).reshape(edges_unordered.shape)
-        adj = sp.coo_matrix((np.ones(edges.shape[0]), (edges[:, 0], edges[:, 1])), shape=(onehot_labels.shape[0], onehot_labels.shape[0]), dtype=np.float32)
+        adj = sp.coo_matrix((np.ones(edges.shape[0]), (edges[:, 0], edges[:, 1])),
+                            shape=(onehot_labels.shape[0], onehot_labels.shape[0]), dtype=np.float32)
         adj = adj + adj.T.multiply(adj.T > adj) - adj.multiply(adj.T > adj)
+
+        adj = adj.tocsr()
+        adj.setdiag(0)
+        adj.eliminate_zeros()
+        adj.data[:] = 1.0  # collapse duplicate edges (weight 2, 3, ...) to 1
+
         norm_adj = self.adj_normalize(adj + sp.eye(adj.shape[0]))
 
         # convert to pytorch tensors
